@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  GURU
+  SISWA
+  KEPSEK
+  KURIKULUM
+}
+
+enum Tipe {
+  KUIS
+  UJIAN
+}
+
+model Kelas {
+  id      Int       @id @default(autoincrement())
+  nama    String    @unique
+  jurusan   String
+  deskripsi String? @db.Text
+  waliId  Int?
+  wali    User?     @relation("Wali", fields: [waliId], references: [id], onDelete: SetNull)
+  siswa   User[]    @relation("SiswaKelas")
+  materi  Materi[]
+  asesmen Asesmen[]
+  tugas   Tugas[]
+}
+
+model User {
+  id          Int           @id @default(autoincrement())
+  nama        String
+  email       String        @unique
+  password    String
+  role        Role
+  mapel       String?
+  kelasId     Int?
+  kelas       Kelas?        @relation("SiswaKelas", fields: [kelasId], references: [id], onDelete: SetNull)
+  walikelas   Kelas[]       @relation("Wali")
+  materi      Materi[]
+  asesmen     Asesmen[]
+  tugas       Tugas[]
+  percobaan   Percobaan[]
+  pengumpulan Pengumpulan[]
+}
+
+model Materi {
+  id      Int    @id @default(autoincrement())
+  judul   String
+  tipe    String
+  url     String @db.Text
+  kelasId Int
+  guruId  Int
+  kelas   Kelas  @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  guru    User   @relation(fields: [guruId], references: [id], onDelete: Cascade)
+}
+
+model Asesmen {
+  id        Int         @id @default(autoincrement())
+  judul     String
+  tipe      Tipe
+  kelasId   Int
+  guruId    Int
+  kelas     Kelas       @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  guru      User        @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  soal      Soal[]
+  percobaan Percobaan[]
+}
+
+model Soal {
+  id        Int     @id @default(autoincrement())
+  asesmenId Int
+  teks      String  @db.Text
+  opsi      Json
+  kunci     Int
+  asesmen   Asesmen @relation(fields: [asesmenId], references: [id], onDelete: Cascade)
+}
+
+model Percobaan {
+  id        Int     @id @default(autoincrement())
+  asesmenId Int
+  siswaId   Int
+  nilai     Float
+  asesmen   Asesmen @relation(fields: [asesmenId], references: [id], onDelete: Cascade)
+  siswa     User    @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  @@unique([asesmenId, siswaId])
+}
+
+model Tugas {
+  id          Int           @id @default(autoincrement())
+  judul       String
+  batas       DateTime
+  kelasId     Int
+  guruId      Int
+  kelas       Kelas         @relation(fields: [kelasId], references: [id], onDelete: Cascade)
+  guru        User          @relation(fields: [guruId], references: [id], onDelete: Cascade)
+  pengumpulan Pengumpulan[]
+}
+
+model Pengumpulan {
+  id      Int      @id @default(autoincrement())
+  tugasId Int
+  siswaId Int
+  file    String?
+  link    String?  @db.Text
+  nilai   Float?
+  waktu   DateTime @default(now())
+  tugas   Tugas    @relation(fields: [tugasId], references: [id], onDelete: Cascade)
+  siswa   User     @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  @@unique([tugasId, siswaId])
+}
